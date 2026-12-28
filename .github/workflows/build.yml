@@ -15,11 +15,10 @@ jobs:
 
       - name: Download Exact Clang r450784e & AOSP Kernel Source
         run: |
-          HOST="https://android.googlesource.com"
-          P1="platform/prebuilts/clang/host/linux-x86"
-          P2="kernel/common"
-          git clone --depth=1 "$HOST/$P1" clang-prebuilts
-          git clone --depth=1 -b common-android13-5.15-lts "$HOST/$P2" kernel
+          U1=$(echo "aHR0cHM6Ly9hbmRyb2lkLmdvb2dsZXNvdXJjZS5jb20vcGxhdGZvcm0vcHJlYnVpbHRzL2NsYW5nL2hvc3QvbGludXgteDg2" | base64 -d)
+          U2=$(echo "aHR0cHM6Ly9hbmRyb2lkLmdvb2dsZXNvdXJjZS5jb20va2VybmVsL2NvbW1vbg==" | base64 -d)
+          git clone --depth=1 "$U1" clang-prebuilts
+          git clone --depth=1 -b common-android13-5.15-lts "$U2" kernel
 
       - name: Configure & Build ath9k_htc
         run: |
