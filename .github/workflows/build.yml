@@ -1,0 +1,52 @@
+name: Build OPPO A3 ath9k_htc
+on: [workflow_dispatch]
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Checkout Repo
+        uses: actions/checkout@v4
+
+      - name: Install Build Tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y bc bison build-essential ccache curl flex git libssl-dev python3
+
+      - name: Download Exact Clang r450784e & AOSP Kernel Source
+        run: |
+          git clone --depth=1 https://googlesource.com clang-prebuilts
+          git clone --depth=1 -b common-android13-5.15-lts https://googlesource.com kernel
+
+      - name: Configure & Build ath9k_htc
+        run: |
+          cd kernel
+          cp ../oppo_a3_config .config
+          
+          ./scripts/config --set-str CONFIG_LOCALVERSION "-gf8d4899e2dba"
+          ./scripts/config --disable CONFIG_LOCALVERSION_AUTO
+          
+          ./scripts/config --module CONFIG_CFG80211
+          ./scripts/config --module CONFIG_MAC80211
+          ./scripts/config --module CONFIG_ATH_COMMON
+          ./scripts/config --module CONFIG_ATH9K_HW
+          ./scripts/config --module CONFIG_ATH9K_COMMON
+          ./scripts/config --module CONFIG_ATH9K_HTC
+          
+          export PATH="$PWD/../clang-prebuilts/clang-r450784e/bin:$PATH"
+          make ARCH=arm64 CC=clang LLVM=1 LLVM_IAS=1 olddefconfig
+          make ARCH=arm64 CC=clang LLVM=1 LLVM_IAS=1 -j$(nproc) modules_prepare
+          make ARCH=arm64 CC=clang LLVM=1 LLVM_IAS=1 -j$(nproc) M=net/wireless
+          make ARCH=arm64 CC=clang LLVM=1 LLVM_IAS=1 -j$(nproc) M=net/mac80211
+          make ARCH=arm64 CC=clang LLVM=1 LLVM_IAS=1 -j$(nproc) M=drivers/net/wireless/ath
+
+      - name: Package Modules
+        run: |
+          mkdir -p out
+          find kernel/net kernel/drivers/net/wireless/ath -name "*.ko" -exec cp {} out/ \;
+
+      - name: Upload Compiled Modules
+        uses: actions/upload-artifact@v4
+        with:
+          name: oppo-a3-ath9k-exact
+          path: out/*.ko
